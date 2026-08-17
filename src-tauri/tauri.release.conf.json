@@ -1,0 +1,7 @@
+{
+  "productName": "uebrig",
+  "identifier": "com.uebrig.app",
+  "bundle": {
+    "createUpdaterArtifacts": true
+  }
+}
