@@ -1,6 +1,6 @@
 [package]
 name = "uebrig"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local household expense analytics (DKB / Trade Republic)"
 authors = ["uebrig"]
 license = "MIT"
@@ -25,6 +25,7 @@ encoding_rs = "0.8"
 # Bundled local LLM (GGUF). Metal is auto-enabled on Apple Silicon via
 # llama-cpp-2's target-specific deps. OpenMP disabled to avoid extra runtime deps.
 llama-cpp-2 = { version = "0.1.154", default-features = false, features = ["common"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 tauri-plugin-process = "2"
 tauri-plugin-dialog = "2"
 

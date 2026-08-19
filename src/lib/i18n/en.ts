@@ -49,7 +49,7 @@ export const en = {
   'llmLab.title': 'AI lab',
   'llmLab.menuDesc': 'Compare on-device models and edit the categorizer prompt',
   'llmLab.intro':
-    'Local only. Run one booking through Apple Intelligence and/or the bundled Qwen model. Edit the system prompt to test whether the model infers the merchant on its own.',
+    'Local only. Run one booking through Apple Intelligence and/or the downloaded Qwen model. Edit the system prompt to test whether the model infers the merchant on its own.',
   'llmLab.privacy':
     'Nothing is uploaded. Closing Settings keeps the lab unlocked for this session only.',
   'llmLab.sample': 'Load an uncategorized booking',
@@ -66,15 +66,28 @@ export const en = {
   'llmLab.available': 'available',
   'llmLab.unavailable': 'unavailable',
   'llmLab.apple': 'Apple Intelligence',
-  'llmLab.bundled': 'Bundled Qwen 1.5B',
+  'llmLab.bundled': 'Local Qwen 1.5B',
   'llmLab.noResult': 'Not run yet',
   'llmLab.ms': '{ms} ms',
   'llmLab.raw': 'Raw model text',
   'llmLab.enginePrompt': 'Prompt the engine actually received',
+  'llmModel.title': 'Download local AI model',
+  'llmModel.body':
+    'Auto-categorization can run with Apple Intelligence on supported Macs, or with a local Qwen model. The model is downloaded once to this computer (~940 MB) and stays on disk for offline use.',
+  'llmModel.privacy':
+    'Downloaded from Hugging Face directly to your device. Your bank data is never sent there — only the model weights are fetched.',
+  'llmModel.size': 'One-time download: {size}',
+  'llmModel.download': 'Download and continue',
+  'llmModel.downloading': 'Downloading…',
+  'llmModel.cancel': 'Not now',
+  'llmModel.cancelled': 'Download cancelled — local model not installed.',
+  'llmModel.progress': '{done} of {total}',
   'settings.updates.title': 'Updates',
   'settings.updates.detail':
-    'Installed apps can download a new version from GitHub Releases. Your transactions stay on this computer. The download includes the local model (~1 GB).',
+    'Installed apps can download a new version from GitHub Releases. Your transactions stay on this computer. App updates are small; the AI model is downloaded separately on first use.',
   'settings.updates.current': 'This version',
+  'settings.updates.whatsNew':
+    'What’s new: the current version now shows under the app name, so you can confirm an update after restart.',
   'settings.updates.checking': 'Checking for updates…',
   'settings.updates.upToDate': 'You’re on the latest version.',
   'settings.updates.available': 'Version {version} is ready to install.',
@@ -184,6 +197,8 @@ export const en = {
     'Could not read this file as a CSV table — no columns were detected.',
   'error.noMappedRows':
     'No rows could be imported with this column mapping. Check the date and amount columns.',
+  'error.llmCategorize': 'Auto-categorization failed',
+  'error.llmModelDownload': 'Could not download the local AI model',
 
   'merge.warn.empty': 'The imported store appears to be empty.',
   'merge.warn.alreadyPresent':

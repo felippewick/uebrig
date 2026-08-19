@@ -1,9 +1,11 @@
 mod apple_fm;
 mod llm;
+mod model_download;
 #[cfg(target_os = "macos")]
 mod macos_install;
 
 use llm::{categorize_llm_debug, categorize_with_llm, llm_status, LlmState};
+use model_download::{download_llm_model, ModelDownloadState};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -15,10 +17,12 @@ pub fn run() {
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
     .manage(LlmState::new())
+    .manage(ModelDownloadState::new())
     .invoke_handler(tauri::generate_handler![
       llm_status,
       categorize_with_llm,
-      categorize_llm_debug
+      categorize_llm_debug,
+      download_llm_model
     ])
     .setup(|app| {
       #[cfg(not(any(target_os = "android", target_os = "ios")))]

@@ -5,8 +5,11 @@ import {
   applyLlmAssignments,
   buildLlmSuggestions,
   categorizeWithLlm,
+  downloadLlmModel,
+  getLlmStatus,
   llmSupported,
   type AutoCategorizePreview,
+  type LlmModelDownloadProgress,
   type LlmProgress,
   type LlmSuggestion,
 } from '../lib/llmCategorize'
@@ -43,6 +46,18 @@ export function useAppStore() {
   const [lastImport, setLastImport] = useState<ImportResult | null>(null)
   const [llmBusy, setLlmBusy] = useState(false)
   const [llmProgress, setLlmProgress] = useState<LlmProgress | null>(null)
+  const [llmModelDownload, setLlmModelDownload] = useState<{
+    open: boolean
+    downloading: boolean
+    progress: LlmModelDownloadProgress | null
+    error: string | null
+  }>({
+    open: false,
+    downloading: false,
+    progress: null,
+    error: null,
+  })
+  const llmModelDownloadPending = useRef<((ok: boolean) => void) | null>(null)
   const skipNextSave = useRef(true)
   const storeRef = useRef(store)
   storeRef.current = store
@@ -100,7 +115,60 @@ export function useAppStore() {
     }
   }, [store, loading])
 
-  /** Second pass: Apple Foundation Models (preferred) or bundled GGUF. */
+  const finishModelDownloadPrompt = useCallback((ok: boolean) => {
+    llmModelDownloadPending.current?.(ok)
+    llmModelDownloadPending.current = null
+    setLlmModelDownload({
+      open: false,
+      downloading: false,
+      progress: null,
+      error: null,
+    })
+  }, [])
+
+  const ensureLlmModel = useCallback(async (): Promise<boolean> => {
+    const status = await getLlmStatus()
+    if (!status) return false
+    if (status.available) return true
+    if (!status.needsDownload) return false
+
+    return new Promise((resolve) => {
+      llmModelDownloadPending.current = resolve
+      setLlmModelDownload({
+        open: true,
+        downloading: false,
+        progress: null,
+        error: null,
+      })
+    })
+  }, [])
+
+  const confirmLlmModelDownload = useCallback(async () => {
+    setLlmModelDownload((prev) => ({
+      ...prev,
+      downloading: true,
+      error: null,
+      progress: { downloaded: 0, total: 0 },
+    }))
+    try {
+      await downloadLlmModel((progress) => {
+        setLlmModelDownload((prev) => ({ ...prev, progress }))
+      })
+      finishModelDownloadPrompt(true)
+    } catch (e) {
+      setLlmModelDownload((prev) => ({
+        ...prev,
+        downloading: false,
+        error: e instanceof Error ? e.message : 'error.llmModelDownload',
+      }))
+    }
+  }, [finishModelDownloadPrompt])
+
+  const cancelLlmModelDownload = useCallback(() => {
+    finishModelDownloadPrompt(false)
+  }, [finishModelDownloadPrompt])
+
+  /** Second pass: Apple Foundation Models (preferred) or downloaded GGUF. */
   const runLlmPass = useCallback(
     async (
       nextStore: AppStore,
@@ -111,6 +179,15 @@ export function useAppStore() {
           | 'apple'
           | 'bundled'
           | undefined }
+      }
+
+      const status = await getLlmStatus()
+      if (!status?.available) {
+        return {
+          store: nextStore,
+          llmAssigned: 0,
+          llmProvider: undefined as 'apple' | 'bundled' | undefined,
+        }
       }
 
       const uncategorized = nextStore.transactions.filter(
@@ -327,6 +404,10 @@ export function useAppStore() {
         return { suggestions: [], attempted: pending.length }
       }
 
+      if (!(await ensureLlmModel())) {
+        return { suggestions: [], attempted: pending.length }
+      }
+
       setLlmBusy(true)
       setLlmProgress({ done: 0, total: 0 })
       try {
@@ -359,7 +440,7 @@ export function useAppStore() {
         setLlmProgress(null)
       }
     },
-    [],
+    [ensureLlmModel],
   )
 
   const applyCategorizeSuggestions = useCallback(
@@ -378,6 +459,10 @@ export function useAppStore() {
     lastImport,
     llmBusy,
     llmProgress,
+    llmModelDownload,
+    ensureLlmModel,
+    confirmLlmModelDownload,
+    cancelLlmModelDownload,
     setLastImport,
     importFile: doImport,
     importGenericFile: doImportGeneric,

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "uebrig",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.uebrig.app.local",
   "build": {
     "frontendDist": "../dist",
@@ -38,7 +38,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["resources/models/*.gguf"],
     "macOS": {
       "minimumSystemVersion": "12.0"
     },

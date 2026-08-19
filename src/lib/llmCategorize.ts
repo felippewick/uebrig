@@ -17,7 +17,17 @@ export interface LlmStatus {
   provider: string
   loaded: boolean
   error: string | null
+  modelInstalled: boolean
+  needsDownload: boolean
 }
+
+export interface LlmModelDownloadProgress {
+  downloaded: number
+  total: number
+}
+
+/** Exact size of Qwen2.5-1.5B Q4_K_M (bytes). */
+export const LLM_MODEL_BYTES = 986_048_768
 
 export interface LlmCategoryAssignment {
   id: string
@@ -61,7 +71,7 @@ export function suggestionMemberCount(suggestion: LlmSuggestion): number {
   return suggestion.memberIds.length > 0 ? suggestion.memberIds.length : 1
 }
 
-/** True when running inside the desktop shell (bundled model available). */
+/** True when running inside the desktop shell (local AI may be available). */
 export function llmSupported(): boolean {
   return isTauri()
 }
@@ -72,6 +82,27 @@ export async function getLlmStatus(): Promise<LlmStatus | null> {
     return await invoke<LlmStatus>('llm_status')
   } catch {
     return null
+  }
+}
+
+export async function downloadLlmModel(
+  onProgress?: (progress: LlmModelDownloadProgress) => void,
+): Promise<void> {
+  if (!isTauri()) {
+    throw new Error('Model download only runs in the desktop app')
+  }
+
+  let unlisten: (() => void) | undefined
+  try {
+    unlisten = await listen<LlmModelDownloadProgress>(
+      'llm-model-download-progress',
+      (event) => {
+        onProgress?.(event.payload)
+      },
+    )
+    await invoke('download_llm_model')
+  } finally {
+    unlisten?.()
   }
 }
 

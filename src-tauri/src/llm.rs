@@ -2,10 +2,10 @@
 //!
 //! Preference order:
 //! 1. Apple on-device Foundation Models (macOS 26+, Apple Intelligence)
-//! 2. Bundled GGUF via llama.cpp (~940 MB Qwen2.5-1.5B)
+//! 2. Downloaded GGUF via llama.cpp (~940 MB Qwen2.5-1.5B, fetched on first use)
 
 use std::num::NonZeroU32;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -20,8 +20,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::apple_fm;
-
-pub const MODEL_FILE: &str = "Qwen2.5-1.5B-Instruct-Q4_K_M.gguf";
+use crate::model_download::{self, MODEL_FILE};
 
 /// Max new tokens — category ids are short.
 const MAX_NEW_TOKENS: i32 = 24;
@@ -50,12 +49,14 @@ pub struct LlmCategoryAssignment {
 #[serde(rename_all = "camelCase")]
 pub struct LlmStatus {
   pub available: bool,
-  /// `"apple"` | bundled GGUF filename | empty
+  /// `"apple"` | local GGUF filename | empty
   pub model: String,
   /// `"apple"` | `"bundled"` | `"none"`
   pub provider: String,
   pub loaded: bool,
   pub error: Option<String>,
+  pub model_installed: bool,
+  pub needs_download: bool,
 }
 
 pub struct LlmState {
@@ -73,7 +74,7 @@ impl LlmState {
 struct LlmEngine {
   backend: Option<LlamaBackend>,
   model: Option<LlamaModel>,
-  model_path: Option<PathBuf>,
+  model_path: Option<std::path::PathBuf>,
   last_error: Option<String>,
 }
 
@@ -335,41 +336,10 @@ fn build_prompt(model: &LlamaModel, system: &str, user: &str) -> Result<String, 
   }
 }
 
-fn resolve_model_path(app: &AppHandle) -> Result<PathBuf, String> {
-  // Packaged app: same relative path as in tauri.conf.json bundle.resources
-  let bundled = format!("resources/models/{MODEL_FILE}");
-  if let Ok(path) = app
-    .path()
-    .resolve(&bundled, tauri::path::BaseDirectory::Resource)
-  {
-    if path.is_file() {
-      return Ok(path);
-    }
-  }
-
-  // Some Tauri layouts flatten the resources/ prefix
-  let flat = format!("models/{MODEL_FILE}");
-  if let Ok(path) = app
-    .path()
-    .resolve(&flat, tauri::path::BaseDirectory::Resource)
-  {
-    if path.is_file() {
-      return Ok(path);
-    }
-  }
-
-  // Dev / `tauri dev`: next to the crate
-  let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-    .join("resources")
-    .join("models")
-    .join(MODEL_FILE);
-  if dev.is_file() {
-    return Ok(dev);
-  }
-
-  Err(format!(
-    "Bundled model not found (looked for {bundled}). Run: npm run model:download"
-  ))
+fn resolve_model_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+  model_download::local_model_path(app).ok_or_else(|| {
+    "Local AI model is not installed yet. Download it once from the app (~940 MB).".into()
+  })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -382,6 +352,8 @@ pub struct CategorizeWithLlmResult {
 
 #[tauri::command]
 pub fn llm_status(app: AppHandle, state: State<'_, LlmState>) -> LlmStatus {
+  let model_installed = model_download::local_model_path(&app).is_some();
+
   if apple_fm::apple_fm_available() {
     return LlmStatus {
       available: true,
@@ -389,29 +361,36 @@ pub fn llm_status(app: AppHandle, state: State<'_, LlmState>) -> LlmStatus {
       provider: "apple".into(),
       loaded: true,
       error: None,
+      model_installed,
+      needs_download: false,
     };
   }
 
-  let path_result = resolve_model_path(&app);
   let (loaded, error) = match state.inner.try_lock() {
     Ok(engine) => (engine.model.is_some(), engine.last_error.clone()),
     Err(_) => (true, None),
   };
-  match path_result {
-    Ok(_) => LlmStatus {
+
+  if model_installed {
+    LlmStatus {
       available: true,
       model: MODEL_FILE.to_string(),
       provider: "bundled".into(),
       loaded,
       error,
-    },
-    Err(e) => LlmStatus {
+      model_installed: true,
+      needs_download: false,
+    }
+  } else {
+    LlmStatus {
       available: false,
       model: String::new(),
       provider: "none".into(),
       loaded: false,
-      error: Some(e),
-    },
+      error: None,
+      model_installed: false,
+      needs_download: true,
+    }
   }
 }
 

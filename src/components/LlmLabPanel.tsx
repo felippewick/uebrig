@@ -13,6 +13,7 @@ import type { CategoryId } from '../lib/types'
 
 interface Props {
   store: AppStore
+  ensureLlmModel?: () => Promise<boolean>
 }
 
 const LAB_EXAMPLE = {
@@ -22,7 +23,7 @@ const LAB_EXAMPLE = {
   amount: -8.4,
 }
 
-export function LlmLabPanel({ store }: Props) {
+export function LlmLabPanel({ store, ensureLlmModel }: Props) {
   const { t, categoryLabel, formatEur } = useLocale()
   const categories = store.categories ?? []
   const [counterparty, setCounterparty] = useState(LAB_EXAMPLE.counterparty)
@@ -76,6 +77,10 @@ export function LlmLabPanel({ store }: Props) {
         setApple(await categorizeLlmDebug({ ...payload, provider: 'apple' }))
       }
       if (mode === 'bundled' || mode === 'both') {
+        if (ensureLlmModel && !(await ensureLlmModel())) {
+          setStatus(t('llmModel.cancelled'))
+          return
+        }
         setBundled(await categorizeLlmDebug({ ...payload, provider: 'bundled' }))
       }
     } catch (e) {

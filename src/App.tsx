@@ -10,6 +10,7 @@ import { Trends } from './components/Trends'
 import { TransactionTable } from './components/TransactionTable'
 import { AccountFilter } from './components/AccountFilter'
 import { SettingsDialog } from './components/SettingsDialog'
+import { LlmModelDownloadDialog } from './components/LlmModelDownloadDialog'
 import {
   clampRangeToData,
   compareMonths,
@@ -35,6 +36,10 @@ export default function App() {
     lastImport,
     llmBusy,
     llmProgress,
+    llmModelDownload,
+    ensureLlmModel,
+    confirmLlmModelDownload,
+    cancelLlmModelDownload,
     importFile,
     importGenericFile,
     updateCategory,
@@ -135,6 +140,7 @@ export default function App() {
               <h1>uebrig</h1>
               <p className="muted">
                 {t('app.tagline')}
+                {updater.currentVersion ? ` · ${updater.currentVersion}` : ''}
                 {saving ? ` · ${t('app.saving')}` : ''}
               </p>
             </div>
@@ -282,6 +288,22 @@ export default function App() {
         onUpdateCategoryDefinition={updateCategoryDefinition}
         onDeleteCategory={deleteCategory}
         onResetCategories={resetCategories}
+        ensureLlmModel={ensureLlmModel}
+      />
+
+      <LlmModelDownloadDialog
+        open={llmModelDownload.open}
+        downloading={llmModelDownload.downloading}
+        progress={llmModelDownload.progress}
+        error={
+          llmModelDownload.error
+            ? translateError(t, llmModelDownload.error, 'error.llmModelDownload')
+            : null
+        }
+        onConfirm={() => {
+          void confirmLlmModelDownload()
+        }}
+        onCancel={cancelLlmModelDownload}
       />
 
       {tab === 'trends' && (

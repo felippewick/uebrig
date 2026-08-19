@@ -29,6 +29,7 @@ interface Props {
   ) => void
   onDeleteCategory: (categoryId: CategoryId) => void
   onResetCategories: () => void
+  ensureLlmModel?: () => Promise<boolean>
 }
 
 type SettingsPane =
@@ -90,6 +91,7 @@ export function SettingsDialog({
   onUpdateCategoryDefinition,
   onDeleteCategory,
   onResetCategories,
+  ensureLlmModel,
 }: Props) {
   const { t, preference, setLocale, categoryLabel } = useLocale()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -403,7 +405,7 @@ export function SettingsDialog({
 
         {pane === 'llmLab' && (
           <div className="settings-pane">
-            <LlmLabPanel store={store} />
+            <LlmLabPanel store={store} ensureLlmModel={ensureLlmModel} />
           </div>
         )}
 
@@ -436,6 +438,7 @@ export function SettingsDialog({
                 {updater.currentVersion || '—'}
               </strong>
             </p>
+            <p className="muted small">{t('settings.updates.whatsNew')}</p>
             {updater.status === 'checking' && (
               <p className="muted">{t('settings.updates.checking')}</p>
             )}

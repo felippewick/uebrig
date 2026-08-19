@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Downloads the bundled local LLM (GGUF) used for auto-categorization.
- * Skips download when the file already exists and matches the expected size.
+ * Downloads the local LLM (GGUF) for development / AI lab.
+ * Production builds do not bundle the model — the desktop app downloads it on first use.
  *
  * Model: Qwen2.5-1.5B-Instruct Q4_K_M (~940 MB).
  */

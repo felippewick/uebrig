@@ -52,7 +52,7 @@ export const de: Record<MessageKey, string> = {
   'llmLab.title': 'KI-Labor',
   'llmLab.menuDesc': 'On-Device-Modelle vergleichen und den Prompt anpassen',
   'llmLab.intro':
-    'Nur lokal. Eine Buchung durch Apple Intelligence und/oder das mitgelieferte Qwen-Modell schicken. Den System-Prompt kannst du ändern, um zu prüfen, ob das Modell den Händler selbst erkennt.',
+    'Nur lokal. Eine Buchung durch Apple Intelligence und/oder das heruntergeladene Qwen-Modell schicken. Den System-Prompt kannst du ändern, um zu prüfen, ob das Modell den Händler selbst erkennt.',
   'llmLab.privacy':
     'Es wird nichts hochgeladen. Nach dem Schließen der Einstellungen bleibt das Labor nur in dieser Sitzung sichtbar.',
   'llmLab.sample': 'Unkategorisierte Buchung laden',
@@ -69,15 +69,28 @@ export const de: Record<MessageKey, string> = {
   'llmLab.available': 'verfügbar',
   'llmLab.unavailable': 'nicht verfügbar',
   'llmLab.apple': 'Apple Intelligence',
-  'llmLab.bundled': 'Mitgeliefertes Qwen 1.5B',
+  'llmLab.bundled': 'Lokales Qwen 1.5B',
   'llmLab.noResult': 'Noch nicht ausgeführt',
   'llmLab.ms': '{ms} ms',
   'llmLab.raw': 'Rohe Modellausgabe',
   'llmLab.enginePrompt': 'Prompt, den die Engine wirklich bekommen hat',
+  'llmModel.title': 'Lokales KI-Modell laden',
+  'llmModel.body':
+    'Auto-Kategorisierung läuft auf unterstützten Macs mit Apple Intelligence oder mit einem lokalen Qwen-Modell. Das Modell wird einmal auf diesen Computer geladen (~940 MB) und bleibt für Offline-Nutzung gespeichert.',
+  'llmModel.privacy':
+    'Der Download kommt direkt von Hugging Face auf dein Gerät. Deine Bankdaten werden nicht dorthin gesendet — nur die Modell-Datei.',
+  'llmModel.size': 'Einmaliger Download: {size}',
+  'llmModel.download': 'Laden und fortfahren',
+  'llmModel.downloading': 'Wird geladen…',
+  'llmModel.cancel': 'Nicht jetzt',
+  'llmModel.cancelled': 'Download abgebrochen — lokales Modell nicht installiert.',
+  'llmModel.progress': '{done} von {total}',
   'settings.updates.title': 'Updates',
   'settings.updates.detail':
-    'Installierte Apps können eine neue Version von GitHub Releases laden. Deine Buchungen bleiben auf diesem Computer. Der Download enthält das lokale Modell (ca. 1 GB).',
+    'Installierte Apps können eine neue Version von GitHub Releases laden. Deine Buchungen bleiben auf diesem Computer. App-Updates sind klein; das KI-Modell wird beim ersten Mal separat geladen.',
   'settings.updates.current': 'Diese Version',
+  'settings.updates.whatsNew':
+    'Neu: Die aktuelle Version steht jetzt unter dem App-Namen, damit du ein Update nach dem Neustart erkennen kannst.',
   'settings.updates.checking': 'Suche nach Updates…',
   'settings.updates.upToDate': 'Du hast die aktuelle Version.',
   'settings.updates.available': 'Version {version} ist bereit zur Installation.',
@@ -190,6 +203,8 @@ export const de: Record<MessageKey, string> = {
     'Diese Datei konnte nicht als CSV-Tabelle gelesen werden — es wurden keine Spalten erkannt.',
   'error.noMappedRows':
     'Mit dieser Spaltenzuordnung konnten keine Zeilen importiert werden. Prüfe die Datums- und Betragsspalte.',
+  'error.llmCategorize': 'Auto-Kategorisierung fehlgeschlagen',
+  'error.llmModelDownload': 'Lokales KI-Modell konnte nicht geladen werden',
 
   'merge.warn.empty': 'Der importierte Store scheint leer zu sein.',
   'merge.warn.alreadyPresent':

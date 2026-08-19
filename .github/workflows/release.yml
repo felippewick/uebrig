@@ -65,9 +65,6 @@ jobs:
         with:
           cmake-version: '3.30.x'
 
-      - name: Download bundled LLM model
-        run: npm run model:download
-
       - name: Build and upload to GitHub Release
         uses: tauri-apps/tauri-action@v1
         env:
@@ -80,7 +77,7 @@ jobs:
             Offline household expense analytics (DKB / Trade Republic CSV).
             Data stays on your computer — no cloud, no account.
 
-            Includes on-device auto-categorization (Apple Intelligence when available, else bundled ~940 MB Qwen 1.5B).
+            Includes on-device auto-categorization (Apple Intelligence when available, else a one-time ~940 MB model download on first use).
 
             ### Downloads
             - **macOS Apple Silicon (M1/M2/M3/…):** `.dmg` with `aarch64` in the name

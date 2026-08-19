@@ -11,6 +11,8 @@ Local app to visualize and categorize expenses from **DKB Girokonto** and **Trad
 2. Install and open **uebrig**.
 3. Go to **Import** and drop a bank CSV.
 
+On-device AI categorization uses **Apple Intelligence** on supported Macs when available. Otherwise, the first time you use AI categorization, the app asks to download a ~940 MB model once (stays on this computer).
+
 After the first install, later versions can be applied from **Settings → Updates** (no need to re-download the installer). GitHub Release assets must be publicly downloadable for that to work.
 
 Your data is saved automatically on this machine. Nothing is uploaded.
@@ -35,7 +37,7 @@ The app expects the current (post-2023) format: semicolon-separated, German date
 
 - **Import** with automatic dedupe (safe to re-export overlapping periods)
 - **Auto-categorization** via keyword rules (REWE → Groceries, BVG → Transport, etc.)
-- **On-device AI** (desktop app): after rules, categorizes remaining rows locally — prefers **Apple Foundation Models** (Apple Intelligence on macOS 26+) and falls back to a bundled ~940 MB Qwen 1.5B model. No cloud, no extra install.
+- **On-device AI** (desktop app): after rules, categorizes remaining rows locally — prefers **Apple Foundation Models** (Apple Intelligence on macOS 26+) and falls back to a ~940 MB Qwen 1.5B model downloaded on first use. No cloud, no extra install.
 - **Manual overrides** in the transactions table; check **always** to remember a merchant
 - **Overview**: stacked expense chart for a selectable month range (defaults to the last 12 months when enough history exists); click a month for income/expenses, category donut, and biggest expenses. Months missing data for an account are marked on the chart.
 - **Accounts**: import CSVs into named accounts (DKB, Trade Republic, …); aggregate all by default or filter in the header
@@ -73,9 +75,9 @@ Open the URL Vite prints (usually http://localhost:5173). Persistence uses the V
 
 ```bash
 npm install
-npm run model:download   # once — fetches the ~940 MB GGUF into src-tauri/resources/models/
-npm run tauri:dev        # Vite + native window (also downloads the model if missing)
-npm run tauri:build      # production installers (bundles the model into .dmg / .msi)
+npm run model:download   # optional for dev — fetches GGUF into src-tauri/resources/models/
+npm run tauri:dev        # Vite + native window
+npm run tauri:build      # production installers (~20–30 MB; model fetched on first AI use)
 ```
 
 Installers are written under:
@@ -130,7 +132,7 @@ Requirements:
 2. **Publish** the GitHub Release (drafts are invisible to the updater).
 3. **Public release assets.** GitHub returns 404 for unauthenticated downloads from a **private** repository. Make this repo public, or host `latest.json` plus the updater archives (`.app.tar.gz` / NSIS `.exe`) on a public URL and point `plugins.updater.endpoints` at that JSON.
 
-The first time you ship the updater, users still install once from Releases. After that, later tags can be applied in-app. Each update currently includes the bundled ~940 MB model.
+The first time you ship the updater, users still install once from Releases. After that, later tags can be applied in-app. App updates stay small; the AI model is downloaded separately on first use.
 
 #### Code signing (before wider distribution)
 
@@ -150,7 +152,7 @@ Add signing secrets and Tauri signing config when you are ready to ship publicly
 | `src/lib/llmCategorize.ts` | Desktop bridge to on-device AI |
 | `src-tauri/src/llm.rs` | Prefers Apple FM, else llama.cpp GGUF |
 | `src-tauri/apple/` | Swift bridge to Apple Foundation Models |
-| `src-tauri/resources/models/` | Fallback GGUF (gitignored; `npm run model:download`) |
+| `src-tauri/resources/models/` | Optional dev GGUF (`npm run model:download`); production apps store the model in app data |
 | `src/lib/store.ts` | Load/save + merge/dedupe (Tauri FS or Vite `/api/store`) |
 | `vite-plugin-json-store.ts` | Dev-server `GET/POST /api/store` |
 | `data/store.json` | Browser/dev persistence (**gitignored** — local only) |
@@ -159,14 +161,14 @@ Add signing secrets and Tauri signing config when you are ready to ship publicly
 ## Scripts
 
 ```bash
-npm run model:download # fetch bundled GGUF (~940 MB) for desktop builds
+npm run model:download # optional — fetch GGUF (~940 MB) for local dev / AI lab
 npm run dev          # browser + JSON persistence
 npm run typecheck    # TypeScript only (same gate as pre-commit / CI build)
 npm run lint         # oxlint
 npm run build        # frontend production build (typecheck + vite)
 npm run preview      # preview build (persistence middleware included)
-npm run tauri:dev    # desktop app (dev; downloads model if needed)
-npm run tauri:build  # desktop installers (bundles model)
+npm run tauri:dev    # desktop app (dev)
+npm run tauri:build  # desktop installers (no bundled model)
 ```
 
 ## Notes
