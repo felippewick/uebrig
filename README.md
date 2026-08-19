@@ -17,7 +17,7 @@ After the first install, later versions can be applied from **Settings → Updat
 
 Your data is saved automatically on this machine. Nothing is uploaded.
 
-> **Unsigned builds:** Until the app is code-signed, macOS Gatekeeper or Windows SmartScreen may warn on first open. On Mac: right-click the app → **Open**. On Windows: choose **More info** → **Run anyway**.
+> **Gatekeeper:** When macOS signing is enabled in CI (see below), downloads open normally. Otherwise: drag to **Applications**, then right-click → **Open**, or run `xattr -cr /Applications/uebrig.app`. Windows may still show SmartScreen until Authenticode signing is configured.
 
 A sample file is included for developers: [`sample-dkb.csv`](sample-dkb.csv).
 
@@ -134,14 +134,80 @@ Requirements:
 
 The first time you ship the updater, users still install once from Releases. After that, later tags can be applied in-app. App updates stay small; the AI model is downloaded separately on first use.
 
-#### Code signing (before wider distribution)
+#### macOS code signing + notarization (Gatekeeper)
 
-Unsigned builds work for your own testing but scare non-technical users:
+The release workflow can sign and notarize macOS builds so users can open the `.dmg` without Terminal or right-click workarounds. You need a paid **Apple Developer Program** account (you already have one).
 
-- **macOS:** Apple Developer ID + notarization
-- **Windows:** Authenticode / code-signing certificate
+##### 1. Create a Developer ID Application certificate
 
-Add signing secrets and Tauri signing config when you are ready to ship publicly. After that, the same Release workflow can produce trusted installers.
+1. On your Mac, open **Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority**.
+2. Enter your email, choose **Saved to disk**, save the `.certSigningRequest` file.
+3. Go to [Certificates, IDs & Profiles](https://developer.apple.com/account/resources/certificates/list) → **+** → **Developer ID Application** (not “Apple Distribution” — that is App Store only).
+4. Upload the CSR, download the `.cer`, double-click to install it in Keychain.
+
+Only the **Account Holder** can create Developer ID certificates. If you are not the holder, ask them to create it or generate the CSR with the holder’s email.
+
+Verify the identity name (you will need it later):
+
+```bash
+security find-identity -v -p codesigning
+```
+
+Copy the full string in quotes, e.g. `Developer ID Application: Felippe Wick (ABCDE12345)`.
+
+##### 2. Export the certificate for CI
+
+1. **Keychain Access → login → My Certificates**
+2. Expand **Developer ID Application: …** and confirm a **private key** is nested under it.
+3. Right-click the certificate (not just the key) → **Export …** → save as `developer-id.p12` with a strong password.
+
+##### 3. Create an app-specific password
+
+1. Go to [appleid.apple.com](https://appleid.apple.com) → **Sign-In and Security → App-Specific Passwords**.
+2. Generate one (format `xxxx-xxxx-xxxx-xxxx`). This is **not** your normal Apple ID password.
+
+##### 4. Find your Team ID
+
+Open [Membership Details](https://developer.apple.com/account#MembershipDetailsCard) and copy the **Team ID** (10 characters).
+
+##### 5. Add GitHub secrets
+
+Repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Value |
+|--------|--------|
+| `APPLE_CERTIFICATE` | Base64 of the `.p12` file: `openssl base64 -A -in developer-id.p12 \| pbcopy` |
+| `APPLE_CERTIFICATE_PASSWORD` | Password you set when exporting the `.p12` |
+| `APPLE_SIGNING_IDENTITY` | Exact string from `security find-identity`, e.g. `Developer ID Application: Your Name (TEAMID)` |
+| `APPLE_ID` | Your Apple ID email |
+| `APPLE_PASSWORD` | App-specific password from step 3 |
+| `APPLE_TEAM_ID` | 10-character Team ID |
+
+Then enable signing: **Settings → Secrets and variables → Actions → Variables → New repository variable** → name `MACOS_SIGNING`, value `true`.
+
+Delete the local `.p12` after uploading (`rm developer-id.p12`).
+
+##### 6. Ship a signed release
+
+Push a version tag as usual (`git tag v0.1.2 && git push origin v0.1.2`). The macOS job imports the certificate, signs, submits to Apple for notarization (~2–15 min), staples the ticket, and uploads the `.dmg`. Publish the draft release when CI is green.
+
+##### 7. Verify locally (optional)
+
+With the certificate in your Mac keychain:
+
+```bash
+export APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+export APPLE_ID="you@example.com"
+export APPLE_PASSWORD="xxxx-xxxx-xxxx-xxxx"
+export APPLE_TEAM_ID="TEAMID"
+npm run tauri:build -- --target aarch64-apple-darwin
+```
+
+Open the resulting `.dmg` on another Mac (or after clearing quarantine) to confirm Gatekeeper accepts it.
+
+##### Windows (later)
+
+Authenticode signing still needs a separate certificate for SmartScreen. macOS signing does not help on Windows.
 
 ## Project layout
 

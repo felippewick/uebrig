@@ -10,6 +10,10 @@
 # In-app updates: set secret TAURI_SIGNING_PRIVATE_KEY (minisign private key).
 # After you publish the draft, installed apps poll latest.json on this release.
 # GitHub must serve those assets without auth — private repos 404 for users.
+#
+# macOS Gatekeeper (optional): set repository variable MACOS_SIGNING=true and add
+# secrets APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+# APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID. See README.
 
 name: Release
 
@@ -65,11 +69,35 @@ jobs:
         with:
           cmake-version: '3.30.x'
 
+      - name: Import Apple Developer certificate
+        if: matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 24)
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security set-keychain-settings -t 3600 -u build.keychain
+          security import "$RUNNER_TEMP/certificate.p12" -k build.keychain \
+            -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PASSWORD" build.keychain
+          security find-identity -v -p codesigning build.keychain
+          rm "$RUNNER_TEMP/certificate.p12"
+
       - name: Build and upload to GitHub Release
         uses: tauri-apps/tauri-action@v1
+        timeout-minutes: 90
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          APPLE_SIGNING_IDENTITY: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_TEAM_ID || '' }}
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
           releaseName: uebrig ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
@@ -86,10 +114,9 @@ jobs:
 
             After this first install, later versions can be applied from **Settings → Updates** (needs a published release with public assets).
 
-            ### First open (unsigned builds)
-            Builds are not code-signed yet.
-            - **Mac:** open the `.dmg`, drag **uebrig** onto **Applications**, then right-click → **Open** (Gatekeeper). Spotlight only finds the app after it lives in Applications.
-            - **Windows:** **More info** → **Run anyway** (SmartScreen)
+            ### Install
+            - **Mac:** open the `.dmg`, drag **uebrig** to **Applications**, then open normally.
+            - **Windows:** if SmartScreen warns, choose **More info** → **Run anyway** (until Authenticode signing is configured).
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
