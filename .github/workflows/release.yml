@@ -161,7 +161,7 @@ jobs:
           APPLE_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_ID || '' }}
           APPLE_PASSWORD: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_TEAM_ID || '' }}
-          CMAKE_GENERATOR: ${{ matrix.platform == 'windows-latest' && 'Ninja' || '' }}
+          CMAKE_GENERATOR: ${{ matrix.platform == 'windows-latest' && 'Ninja' || 'Unix Makefiles' }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
           tagName: ${{ needs.create-release.outputs.release_tag }}
