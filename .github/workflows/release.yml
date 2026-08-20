@@ -23,11 +23,67 @@ on:
       - 'v*'
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
+  create-release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+      release_tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: tag
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate tag matches app version
+        if: github.ref_type == 'tag'
+        run: |
+          expected="v$(jq -r .version src-tauri/tauri.conf.json)"
+          actual="${{ github.ref_name }}"
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::Tag $actual does not match app version $expected. Bump package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml first."
+            exit 1
+          fi
+
+      - name: Create draft release
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          name: uebrig ${{ steps.tag.outputs.tag }}
+          draft: true
+          prerelease: false
+          generate_release_notes: false
+          body: |
+            Offline household expense analytics (DKB / Trade Republic CSV).
+            Data stays on your computer — no cloud, no account.
+
+            Includes on-device auto-categorization (Apple Intelligence when available, else a one-time ~940 MB model download on first use).
+
+            ### Downloads
+            - **macOS Apple Silicon (M1/M2/M3/…):** `.dmg` with `aarch64` in the name
+            - **macOS Intel:** `.dmg` with `x64` / `x86_64` in the name
+            - **Windows:** `.msi` (recommended) or NSIS `.exe`
+
+            After this first install, later versions can be applied from **Settings → Updates** (needs a published release with public assets).
+
+            ### Install
+            - **Mac:** open the `.dmg`, drag **uebrig** to **Applications**, then open normally.
+            - **Windows:** if SmartScreen warns, choose **More info** → **Run anyway** (until Authenticode signing is configured).
+
   publish-tauri:
+    needs: create-release
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -69,6 +125,10 @@ jobs:
         with:
           cmake-version: '3.30.x'
 
+      - name: Setup MSVC (llama.cpp on Windows)
+        if: matrix.platform == 'windows-latest'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Import Apple Developer certificate
         if: matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true'
         env:
@@ -98,27 +158,11 @@ jobs:
           APPLE_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_ID || '' }}
           APPLE_PASSWORD: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true' && secrets.APPLE_TEAM_ID || '' }}
+          CMAKE_GENERATOR: ${{ matrix.platform == 'windows-latest' && 'Ninja' || '' }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseName: uebrig ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
-          releaseBody: |
-            Offline household expense analytics (DKB / Trade Republic CSV).
-            Data stays on your computer — no cloud, no account.
-
-            Includes on-device auto-categorization (Apple Intelligence when available, else a one-time ~940 MB model download on first use).
-
-            ### Downloads
-            - **macOS Apple Silicon (M1/M2/M3/…):** `.dmg` with `aarch64` in the name
-            - **macOS Intel:** `.dmg` with `x64` / `x86_64` in the name
-            - **Windows:** `.msi` (recommended) or NSIS `.exe`
-
-            After this first install, later versions can be applied from **Settings → Updates** (needs a published release with public assets).
-
-            ### Install
-            - **Mac:** open the `.dmg`, drag **uebrig** to **Applications**, then open normally.
-            - **Windows:** if SmartScreen warns, choose **More info** → **Run anyway** (until Authenticode signing is configured).
-          releaseDraft: true
-          prerelease: false
-          includeUpdaterJson: true
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+          tagName: ${{ needs.create-release.outputs.release_tag }}
+          uploadUpdaterJson: true
           updaterJsonPreferNsis: true
-          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
+          projectPath: src-tauri
+          args: ${{ matrix.args }} --config tauri.release.conf.json
