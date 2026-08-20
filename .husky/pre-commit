@@ -1,2 +1,8 @@
+# Keep Cargo.toml version in sync when package.json is staged.
+if git diff --cached --name-only | grep -qx 'package.json'; then
+  npm run version:sync
+  git add src-tauri/Cargo.toml
+fi
+
 npm run typecheck
 npm run lint

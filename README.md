@@ -104,21 +104,27 @@ This is **not** the same file as repo `data/store.json`. Dev browser data is not
 
 Pushing a version tag builds Mac + Windows installers and attaches them to a **draft** GitHub Release (see [`.github/workflows/release.yml`](.github/workflows/release.yml)).
 
-1. Bump the version in all three places (keep them equal):
-   - [`package.json`](package.json)
-   - [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json)
-   - [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml)
-2. Commit, then tag and push:
+1. Bump the version in [`package.json`](package.json) and save — `Cargo.toml` syncs automatically (watcher starts when you open the folder in Cursor/VS Code).
+
+   Or use:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+npm version patch   # or minor / major — also creates a commit + tag
+git push origin main --follow-tags
+```
+
+   (`tauri.conf.json` always reads the version from `package.json`.)
+2. If you edited `package.json` by hand (no `npm version` tag), create/push the tag:
+
+```bash
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
 3. Wait for the **Release** workflow on the Actions tab (macOS arm, macOS Intel, Windows).
 4. Open the draft release → review assets → **Publish release**. Installed apps only see updates after the draft is published.
 
-You can also run **Actions → Release → Run workflow** without a tag; it creates `v__VERSION__` from `tauri.conf.json`.
+You can also run **Actions → Release → Run workflow** without a tag; it creates `v__VERSION__` from `package.json`.
 
 If the workflow fails with “Resource not accessible by integration”, set **Settings → Actions → General → Workflow permissions** to **Read and write permissions**.
 

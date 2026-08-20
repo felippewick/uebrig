@@ -5,7 +5,7 @@
 #   - Actions → Release → Run workflow
 #
 # Creates a *draft* release by default. Review assets, then publish it.
-# Keep package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml versions in sync.
+# Version lives only in package.json (tauri.conf.json points at it; Cargo.toml is synced).
 #
 # In-app updates: set secret TAURI_SIGNING_PRIVATE_KEY (minisign private key).
 # After you publish the draft, installed apps poll latest.json on this release.
@@ -41,16 +41,16 @@ jobs:
           if [ "${{ github.ref_type }}" = "tag" ]; then
             echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=v$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+            echo "tag=v$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Validate tag matches app version
         if: github.ref_type == 'tag'
         run: |
-          expected="v$(jq -r .version src-tauri/tauri.conf.json)"
+          expected="v$(jq -r .version package.json)"
           actual="${{ github.ref_name }}"
           if [ "$expected" != "$actual" ]; then
-            echo "::error::Tag $actual does not match app version $expected. Bump package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml first."
+            echo "::error::Tag $actual does not match package.json version $expected. Bump package.json (then npm run version:sync) first."
             exit 1
           fi
 
@@ -119,6 +119,9 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm ci
+
+      - name: Sync Cargo.toml version from package.json
+        run: npm run version:sync
 
       - name: Install CMake (llama.cpp)
         uses: jwlawson/actions-setup-cmake@v2
