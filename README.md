@@ -134,9 +134,9 @@ After users install a build that includes the updater, they do **not** need to d
 
 Requirements:
 
-1. Repo secret **`TAURI_SIGNING_PRIVATE_KEY`** (already set for this repo). Keep a backup of `~/.tauri/uebrig.key` — if the private key is lost, existing installs cannot verify later updates.
-2. **Publish** the GitHub Release (drafts are invisible to the updater).
-3. **Public release assets.** GitHub returns 404 for unauthenticated downloads from a **private** repository. Make this repo public, or host `latest.json` plus the updater archives (`.app.tar.gz` / NSIS `.exe`) on a public URL and point `plugins.updater.endpoints` at that JSON.
+1. Repo secret **`TAURI_SIGNING_PRIVATE_KEY`** (already set for this repo). Optional: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if the key was created with a password. Keep a backup of `~/.tauri/uebrig.key` — if the private key is lost, existing installs cannot verify later updates.
+2. **Successful Release workflow.** It signs artifacts, uploads `latest.json`, then publishes the release (drafts are invisible to `/releases/latest`).
+3. **Public release assets.** GitHub returns 404 for unauthenticated downloads from a **private** repository. This repo must stay **public**, or you must host `latest.json` plus the updater archives (`.app.tar.gz` / NSIS `.exe`) on a public URL and point `plugins.updater.endpoints` at that JSON.
 
 The first time you ship the updater, users still install once from Releases. After that, later tags can be applied in-app. App updates stay small; the AI model is downloaded separately on first use.
 

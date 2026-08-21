@@ -8,8 +8,11 @@
 # Version lives only in package.json (tauri.conf.json points at it; Cargo.toml is synced).
 #
 # In-app updates: set secret TAURI_SIGNING_PRIVATE_KEY (minisign private key).
-# After you publish the draft, installed apps poll latest.json on this release.
-# GitHub must serve those assets without auth — private repos 404 for users.
+# After all platform jobs succeed, this workflow publishes the release and checks
+# that latest.json is present. Installed apps poll:
+#   …/releases/latest/download/latest.json
+# GitHub must serve those assets without auth — keep the repo public (or host
+# updater artifacts on a public URL and point plugins.updater.endpoints there).
 #
 # macOS Gatekeeper (optional): set repository variable MACOS_SIGNING=true and add
 # secrets APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
@@ -120,6 +123,15 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Require updater signing key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::error::Missing secret TAURI_SIGNING_PRIVATE_KEY. Without it, .sig files and latest.json are not produced and in-app updates break."
+            exit 1
+          fi
+
       - name: Sync Cargo.toml version from package.json
         run: npm run version:sync
 
@@ -228,6 +240,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           CMAKE_GENERATOR: ${{ matrix.platform == 'windows-latest' && 'Ninja' || 'Unix Makefiles' }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
@@ -236,3 +249,50 @@ jobs:
           updaterJsonPreferNsis: true
           projectPath: src-tauri
           args: ${{ matrix.args }} --config tauri.release.conf.json
+
+  # Publish only when every platform job succeeded and latest.json is on the
+  # release — drafts and missing updater JSON both break /releases/latest.
+  publish-release:
+    needs: [create-release, publish-tauri]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Verify latest.json and publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+          RELEASE_TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          assets="$(gh api "repos/${{ github.repository }}/releases/${RELEASE_ID}/assets")"
+          echo "$assets" | jq -r '.[].name' | sort
+
+          if ! echo "$assets" | jq -e '[.[].name] | index("latest.json")' >/dev/null; then
+            echo "::error::latest.json missing from release ${RELEASE_TAG}. Updater signing likely failed — check TAURI_SIGNING_PRIVATE_KEY and .sig uploads."
+            exit 1
+          fi
+
+          if ! echo "$assets" | jq -e '[.[].name] | map(select(endswith(".sig"))) | length > 0' >/dev/null; then
+            echo "::error::No .sig artifacts on release ${RELEASE_TAG}. createUpdaterArtifacts / signing did not run."
+            exit 1
+          fi
+
+          gh api -X PATCH "repos/${{ github.repository }}/releases/${RELEASE_ID}" \
+            --input - <<< '{"draft":false}' >/dev/null
+          echo "Published ${RELEASE_TAG}"
+
+          # Untagged drafts resolve only after publish; confirm the public URL works.
+          url="https://github.com/${{ github.repository }}/releases/latest/download/latest.json"
+          for i in 1 2 3 4 5; do
+            code="$(curl -sS -o /tmp/latest.json -w '%{http_code}' -L "$url" || true)"
+            if [ "$code" = "200" ] && jq -e '.version and .platforms' /tmp/latest.json >/dev/null; then
+              echo "Updater endpoint OK: $url"
+              jq '{version, platforms: (.platforms | keys)}' /tmp/latest.json
+              exit 0
+            fi
+            echo "Waiting for latest.json (HTTP $code)…"
+            sleep 5
+          done
+          echo "::error::Published release but ${url} is not a valid updater JSON yet (repo private?)."
+          exit 1
