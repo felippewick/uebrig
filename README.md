@@ -130,7 +130,7 @@ If the workflow fails with “Resource not accessible by integration”, set **S
 
 #### In-app updates
 
-After users install a build that includes the updater, they do **not** need to download a new `.dmg` / `.msi` by hand. The app checks GitHub Releases on launch and from **Settings → Updates**, then downloads the new bundle and restarts.
+After users install a build that includes the updater, they do **not** need to download a new `.dmg` / `.msi` by hand. On first launch the app asks whether to check automatically (and optionally install in the background). After that, updates apply on launch and from **Settings → Updates**.
 
 Requirements:
 

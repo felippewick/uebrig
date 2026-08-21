@@ -44,7 +44,7 @@ export const de: Record<MessageKey, string> = {
   'settings.menu.categoriesDesc': 'Ausgabenkategorien hinzufügen, umbenennen oder entfernen',
   'settings.menu.categoriesCount': '{count}',
   'settings.menu.updates': 'Updates',
-  'settings.menu.updatesDesc': 'Neue Version prüfen und direkt hier installieren',
+  'settings.menu.updatesDesc': 'Automatische Updates oder hier manuell prüfen',
   'settings.menu.updatesAvailable': 'Update verfügbar',
   'settings.menu.data': 'Export & Import',
   'settings.menu.dataDesc': 'store.json zwischen Computern übertragen',
@@ -102,9 +102,22 @@ export const de: Record<MessageKey, string> = {
   'settings.updates.check': 'Nach Updates suchen',
   'settings.updates.install': 'Laden und neu starten',
   'settings.updates.error': 'Updates konnten nicht geprüft werden.',
+  'settings.updates.autoCheck': 'Automatisch nach Updates suchen',
+  'settings.updates.autoCheckHint':
+    'Beim Start nach einer neueren Version auf GitHub suchen. Manuell prüfen geht weiterhin jederzeit.',
+  'settings.updates.autoInstall': 'Updates automatisch laden und installieren',
+  'settings.updates.autoInstallHint':
+    'Wenn eine neue Version gefunden wird, im Hintergrund installieren und die App neu starten.',
+  'updateConsent.title': 'Automatisch nach Updates suchen?',
+  'updateConsent.body':
+    'Soll uebrig automatisch nach Updates suchen? Du kannst jederzeit manuell unter Einstellungen prüfen.',
+  'updateConsent.autoInstall': 'Updates automatisch laden und installieren',
+  'updateConsent.decline': 'Nicht suchen',
+  'updateConsent.accept': 'Automatisch suchen',
   'app.update.title': 'Update verfügbar',
   'app.update.body':
     'Version {version} ist bereit. Installiere sie unter Einstellungen oder lade sie jetzt herunter — die App startet neu.',
+  'app.update.installing': 'Version {version} wird installiert… die App startet neu.',
   'app.update.install': 'Installieren',
   'app.update.later': 'Später',
   'settings.language': 'Sprache',

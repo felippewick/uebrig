@@ -438,6 +438,37 @@ export function SettingsDialog({
                 {updater.currentVersion || '—'}
               </strong>
             </p>
+            <div className="settings-updates-toggles">
+              <label className="settings-updates-toggle">
+                <input
+                  type="checkbox"
+                  checked={updater.checkMode === 'auto'}
+                  onChange={(e) =>
+                    updater.setCheckMode(e.target.checked ? 'auto' : 'manual')
+                  }
+                />
+                <span>
+                  <strong>{t('settings.updates.autoCheck')}</strong>
+                  <span className="muted small">
+                    {t('settings.updates.autoCheckHint')}
+                  </span>
+                </span>
+              </label>
+              <label className="settings-updates-toggle">
+                <input
+                  type="checkbox"
+                  checked={updater.autoInstall}
+                  disabled={updater.checkMode !== 'auto'}
+                  onChange={(e) => updater.setAutoInstall(e.target.checked)}
+                />
+                <span>
+                  <strong>{t('settings.updates.autoInstall')}</strong>
+                  <span className="muted small">
+                    {t('settings.updates.autoInstallHint')}
+                  </span>
+                </span>
+              </label>
+            </div>
             <p className="muted small">{t('settings.updates.whatsNew')}</p>
             {updater.status === 'checking' && (
               <p className="muted">{t('settings.updates.checking')}</p>
@@ -502,7 +533,7 @@ export function SettingsDialog({
               >
                 {t('settings.updates.check')}
               </button>
-              {updater.status === 'available' && (
+              {updater.status === 'available' && !updater.autoInstall && (
                 <button
                   type="button"
                   className="btn-primary"

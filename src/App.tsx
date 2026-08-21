@@ -11,6 +11,7 @@ import { TransactionTable } from './components/TransactionTable'
 import { AccountFilter } from './components/AccountFilter'
 import { SettingsDialog } from './components/SettingsDialog'
 import { LlmModelDownloadDialog } from './components/LlmModelDownloadDialog'
+import { UpdateConsentDialog } from './components/UpdateConsentDialog'
 import {
   clampRangeToData,
   compareMonths,
@@ -239,34 +240,41 @@ export default function App() {
                   : t('settings.updates.downloadingUnknown')
                 : updater.status === 'restarting'
                   ? t('settings.updates.restarting')
-                  : t('app.update.body', {
-                      version: updater.availableVersion,
-                    })}
+                  : updater.autoInstall
+                    ? t('app.update.installing', {
+                        version: updater.availableVersion,
+                      })
+                    : t('app.update.body', {
+                        version: updater.availableVersion,
+                      })}
             </p>
           </div>
-          <div className="update-banner-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={
-                updater.status === 'downloading' ||
-                updater.status === 'restarting'
-              }
-              onClick={() => void updater.installAndRelaunch()}
-            >
-              {t('app.update.install')}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={updater.status === 'downloading'}
-              onClick={updater.dismissBanner}
-            >
-              {t('app.update.later')}
-            </button>
-          </div>
+          {updater.showInstallAction && (
+            <div className="update-banner-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => void updater.installAndRelaunch()}
+              >
+                {t('app.update.install')}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={updater.dismissBanner}
+              >
+                {t('app.update.later')}
+              </button>
+            </div>
+          )}
         </div>
       )}
+
+      <UpdateConsentDialog
+        open={updater.needsConsent}
+        onAccept={updater.acceptAutomaticChecks}
+        onDecline={updater.declineAutomaticChecks}
+      />
 
       <SettingsDialog
         open={settingsOpen}

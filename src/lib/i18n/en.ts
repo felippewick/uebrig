@@ -41,7 +41,7 @@ export const en = {
   'settings.menu.categoriesDesc': 'Add, rename, or remove spending categories',
   'settings.menu.categoriesCount': '{count}',
   'settings.menu.updates': 'Updates',
-  'settings.menu.updatesDesc': 'Check for a new version and install it here',
+  'settings.menu.updatesDesc': 'Automatic updates or check manually here',
   'settings.menu.updatesAvailable': 'Update available',
   'settings.menu.data': 'Export & import',
   'settings.menu.dataDesc': 'Move store.json between computers',
@@ -99,8 +99,22 @@ export const en = {
   'settings.updates.check': 'Check for updates',
   'settings.updates.install': 'Download and restart',
   'settings.updates.error': 'Could not check for updates.',
+  'settings.updates.autoCheck': 'Check for updates automatically',
+  'settings.updates.autoCheckHint':
+    'On launch, look for a newer release on GitHub. You can still check manually any time.',
+  'settings.updates.autoInstall': 'Download and install updates automatically',
+  'settings.updates.autoInstallHint':
+    'When a new version is found, install it in the background and restart the app.',
+  'updateConsent.title': 'Check for updates automatically?',
+  'updateConsent.body':
+    'Should uebrig automatically check for updates? You can always check for updates manually from Settings.',
+  'updateConsent.autoInstall': 'Automatically download and install updates',
+  'updateConsent.decline': 'Don’t Check',
+  'updateConsent.accept': 'Check Automatically',
   'app.update.title': 'Update available',
-  'app.update.body': 'Version {version} is ready. Install from Settings, or download it now — the app will restart.',
+  'app.update.body':
+    'Version {version} is ready. Install from Settings, or download it now — the app will restart.',
+  'app.update.installing': 'Installing version {version}… the app will restart.',
   'app.update.install': 'Install',
   'app.update.later': 'Later',
   'settings.language': 'Language',
