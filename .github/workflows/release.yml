@@ -132,6 +132,58 @@ jobs:
         if: matrix.platform == 'windows-latest'
         uses: ilammy/msvc-dev-cmd@v1
 
+      # Tauri downloads NSIS from GitHub releases mid-bundle; 504s fail the whole
+      # Windows job after MSI already succeeded. Prefetch with retries into the
+      # cache path Tauri expects so bundling skips that download.
+      - name: Prefetch NSIS for Windows bundler
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheRoot = Join-Path $env:LOCALAPPDATA 'tauri'
+          $nsisDir = Join-Path $cacheRoot 'NSIS'
+          $makensis = Join-Path $nsisDir 'makensis.exe'
+          $utilsDll = Join-Path $nsisDir 'Plugins\x86-unicode\additional\nsis_tauri_utils.dll'
+          $nsisUrl = 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.11/nsis-3.11.zip'
+          $utilsUrl = 'https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.5.3/nsis_tauri_utils.dll'
+
+          function Get-WithRetry([string]$Url, [string]$OutFile) {
+            for ($i = 1; $i -le 6; $i++) {
+              try {
+                Write-Host "Downloading $Url (attempt $i)..."
+                Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
+                return
+              } catch {
+                Write-Warning $_.Exception.Message
+                if ($i -eq 6) { throw }
+                Start-Sleep -Seconds ([Math]::Min(60, 5 * $i))
+              }
+            }
+          }
+
+          New-Item -ItemType Directory -Force -Path $cacheRoot | Out-Null
+          if (-not (Test-Path $makensis)) {
+            $zip = Join-Path $env:RUNNER_TEMP 'nsis-3.11.zip'
+            Get-WithRetry $nsisUrl $zip
+            if (Test-Path $nsisDir) { Remove-Item -Recurse -Force $nsisDir }
+            Expand-Archive -Path $zip -DestinationPath $cacheRoot -Force
+            Rename-Item (Join-Path $cacheRoot 'nsis-3.11') $nsisDir
+          } else {
+            Write-Host 'NSIS already present'
+          }
+
+          if (-not (Test-Path $utilsDll)) {
+            $utilsDir = Split-Path $utilsDll -Parent
+            New-Item -ItemType Directory -Force -Path $utilsDir | Out-Null
+            Get-WithRetry $utilsUrl $utilsDll
+          } else {
+            Write-Host 'nsis_tauri_utils.dll already present'
+          }
+
+          if (-not (Test-Path $makensis)) {
+            throw "NSIS prefetch failed: missing $makensis"
+          }
+
       - name: Import Apple Developer certificate
         if: matrix.platform == 'macos-latest' && vars.MACOS_SIGNING == 'true'
         env:
