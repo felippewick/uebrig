@@ -73,8 +73,8 @@ jobs:
             Includes on-device auto-categorization (Apple Intelligence when available, else a one-time ~940 MB model download on first use).
 
             ### Downloads
-            - **macOS Apple Silicon (M1/M2/M3/…):** `.dmg` with `aarch64` in the name
-            - **macOS Intel:** `.dmg` with `x64` / `x86_64` in the name
+            - **macOS Apple Silicon:** [uebrig_aarch64.dmg](https://github.com/${{ github.repository }}/releases/latest/download/uebrig_aarch64.dmg)
+            - **macOS Intel:** [uebrig_x64.dmg](https://github.com/${{ github.repository }}/releases/latest/download/uebrig_x64.dmg)
             - **Windows:** `.msi` (recommended) or NSIS `.exe`
 
             After this first install, later versions can be applied from **Settings → Updates** (needs a published release with public assets).
@@ -249,6 +249,34 @@ jobs:
           updaterJsonPreferNsis: true
           projectPath: src-tauri
           args: ${{ matrix.args }} --config tauri.release.conf.json
+
+      # Stable website links: …/releases/latest/download/uebrig_aarch64.dmg
+      # (versioned DMGs stay for the release notes; updater uses .app.tar.gz).
+      - name: Upload stable macOS DMG aliases
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.create-release.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          found=0
+          while IFS= read -r dmg; do
+            found=1
+            base="$(basename "$dmg")"
+            # uebrig_0.1.4_aarch64.dmg → uebrig_aarch64.dmg
+            stable="$(echo "$base" | sed -E 's/_[0-9]+\.[0-9]+\.[0-9]+//')"
+            if [ "$stable" = "$base" ]; then
+              echo "::warning::Could not strip version from $base; skipping alias"
+              continue
+            fi
+            cp "$dmg" "$RUNNER_TEMP/$stable"
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$stable" --clobber
+            echo "Uploaded stable alias: $stable"
+          done < <(find src-tauri/target -type f -path '*/bundle/dmg/*.dmg' | sort)
+          if [ "$found" -eq 0 ]; then
+            echo "::error::No .dmg found under src-tauri/target/**/bundle/dmg/"
+            exit 1
+          fi
 
   # Publish only when every platform job succeeded and latest.json is on the
   # release — drafts and missing updater JSON both break /releases/latest.

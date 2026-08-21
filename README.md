@@ -4,10 +4,10 @@ Local app to visualize and categorize expenses from **DKB Girokonto** and **Trad
 
 ## For everyone (Mac / Windows)
 
-1. Open this repository’s **Releases** page and download the latest installer for your system:
-   - **Mac (Apple Silicon):** `.dmg` with `aarch64` in the filename
-   - **Mac (Intel):** `.dmg` with `x64` / `x86_64` in the filename
-   - **Windows:** `.msi` (recommended) or `.exe`
+1. Download the latest installer for your system:
+   - **Mac (Apple Silicon):** [uebrig_aarch64.dmg](https://github.com/felippewick/uebrig/releases/latest/download/uebrig_aarch64.dmg)
+   - **Mac (Intel):** [uebrig_x64.dmg](https://github.com/felippewick/uebrig/releases/latest/download/uebrig_x64.dmg)
+   - **Windows:** [Releases](https://github.com/felippewick/uebrig/releases/latest) — `.msi` (recommended) or `.exe`
 2. Install and open **uebrig**.
 3. Go to **Import** and drop a bank CSV.
 
